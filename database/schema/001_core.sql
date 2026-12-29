@@ -23,7 +23,7 @@ create table if not exists departments_interests (
 );
 create table if not exists admission_records (
   id uuid primary key default gen_random_uuid(), department_id uuid not null references departments(id),
-  admission_year integer not null, admission_channel text not null, quota integer, applicant_count integer,
+  source_department_code text, admission_year integer not null, admission_channel text not null, quota integer, applicant_count integer,
   admitted_count integer, enrollment_count integer, minimum_score numeric, scoring_rules jsonb,
   source_url text, verified_at timestamptz, data_status text not null default 'pending'
 );
