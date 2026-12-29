@@ -1,74 +1,135 @@
 # 大學生學系轉生模擬器
 
-University Reincarnation Simulator：以台灣高中、大學、科系與招生資料為基礎的互動式人生模擬遊戲。玩家先獲得一張虛構高中生角色卡，再選擇升學方案，最後模擬四年大學生活與畢業後人生。
+**University Reincarnation Simulator** 是一個以臺灣高中、校排、升學選擇與大學生活為核心的互動式人生模擬器。
 
-## 核心體驗
+## 立即遊玩
 
-1. 點擊開始後，同時抽出高中與校排，生成一份角色出生登記卡。
-2. 角色卡包含虛構姓名、居住地區、家庭背景、就讀高中、校排、潛力指數、強項與初始狀態。
-3. 系統提供 3～6 個大學／科系／招生管道候選，玩家比較後自行選擇。
-4. 選定學校與科系後，才開始大一至大四的學期事件模擬。
-5. 重考、轉系、轉學、休學／復學、雙主修、輔系、交換與延畢會形成特殊人生分支。
+👉 [開啟線上平台](https://chyinru-ux.github.io/university-reincarnation/)
 
-完整計畫請參考 [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md)。
+> 平台由 GitHub Pages 自動部署。若剛推送新版本，請等待 GitHub Actions 完成部署後再重新整理頁面。
 
-## Phase 0
+## 遊戲流程
 
-- Next.js + TypeScript + Tailwind CSS
-- 模組化遊戲邏輯：`src/modules`
-- Supabase schema contract：`database/schema`
-- 資料驗證腳本：`scripts/validate-data`
-- MVP 原型頁面：`/simulator`
-- 高中加權抽選模組：`src/modules/high-school`
-- 角色卡與升學選擇：規劃於 Phase 1～2 實作
-- 特殊經歷系統：規劃於 Phase 4 實作
+1. 點擊「開始新身分」，生成一張虛構角色卡。
+2. 角色卡會抽出臺灣居住縣市、家庭資源、初始壓力、潛力、強項、就讀高中與校排。
+3. 系統依校排與潛力，提供學校成績接近、但科系方向不同的升學選項。
+4. 選擇學校與科系後，直接進入大學生活模擬器。
+5. 四年共 24 段生活事件，每學期約 3 段；敘述事件會自動播放，選擇事件會停下等待決定。
+6. 可使用 `0.5x`、`1x`、`2x` 調整敘述事件速度。
+7. 途中可能遇到戀愛、夜生活、朋友、社團、打工、旅行、健康、實習、轉系與其他生活片段。
+8. 「特殊經歷」可觸發重考、轉系、雙主修與休學；完成後會直接改變目前學校或科系，並影響後續故事。
+9. 模擬只進行到大四，最後依累積狀態生成畢業後去向，例如就業、研究所、海外交換或重新整理人生方向。
 
-## 資料庫與資料來源
+## 目前功能
 
-- 官方原始資料：`data/raw/`
-- 匯入後資料：`data/normalized/`（由腳本產生，不手動修改）
-- 資料表 schema：`database/schema/`
-- 校園生活資料來源規劃：[`database/sources/campus-data-plan.md`](database/sources/campus-data-plan.md)
+- 文青、紙張感的角色卡介面與粗體中文排版
+- 臺灣縣市居住地與高中資料
+- 高中依畢業生人數加權抽選
+- 校排與潛力導向的升學匹配
+- 學校成績接近、科系類型多元的升學選項
+- 24 段大學生活事件與自動播放敘述
+- 0.5x／1x／2x 事件速度控制
+- 大一至大四進度條
+- 重考、轉系、雙主修、休學特殊經歷
+- 特殊經歷結果會改變目前就讀學校／科系
+- 依學業、社交、經驗、財務與壓力生成畢業結果
+- Supabase 官方招生資料匯入與瀏覽器端讀取
+- GitHub Actions 自動建置並部署到 GitHub Pages
 
-目前已下載教育部統計處「大專校院各校科系別概況」CSV，並提供只保留大學部 `B 學士` 資料的匯入腳本：
+## 技術架構
 
-```bash
-npm run import:departments
-npm run import:facilities
-npm run import:high-schools
-npm run import:admissions
+- Next.js 15
+- React 19
+- TypeScript
+- Tailwind CSS
+- Supabase
+- Vitest
+- GitHub Pages + GitHub Actions
+
+主要目錄：
+
+```text
+src/app/                    Next.js 頁面與 UI
+src/modules/character/      角色卡生成
+src/modules/high-school/    高中資料與加權抽選
+src/modules/admission/      升學選項與官方資料匹配
+src/modules/life-events/    生活事件與特殊經歷
+database/schema/            Supabase 資料表與 RLS schema
+scripts/                    資料匯入與驗證腳本
+data/raw/                   官方原始資料
+docs/                       專案計畫與資料規格
+.github/workflows/          GitHub Pages 部署流程
 ```
 
-### Supabase 連線與匯入
+## 本機執行
 
-1. 在 Supabase 建立專案，依序執行 `database/schema/001_core.sql` 至 `005_rls_policies.sql`。
-2. 複製 `.env.example` 為 `.env.local`，填入 `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`，伺服器匯入另外填入 `SUPABASE_SERVICE_ROLE_KEY`。
-3. 執行 `npm run import:supabase`，將目前的官方 115 學年度分發資料寫入 `universities`、`departments` 與 `admission_records`。
-
-`SUPABASE_SERVICE_ROLE_KEY` 只能用於本機匯入或伺服器環境，不能放進瀏覽器程式碼、Git 或截圖。
-
-`005_rls_policies.sql` 會啟用 Row Level Security。瀏覽器只能讀取已標記為 `collected`、`verified` 或 `published` 的公開資料，所有寫入都必須經由 Service Role 匯入腳本完成。
-
-高中統計、招生分發資料與各校校園資料會分開匯入，所有資料保留來源網址、資料年度與驗證狀態。
-
-## 本機開發
+需求：Node.js 20 以上與 npm。
 
 ```bash
 npm install
 npm run dev
 ```
 
-測試與型別檢查：
+開啟 [http://localhost:3000](http://localhost:3000)。如果 3000 已被使用，Next.js 會自動改用其他連接埠，例如 3001。
+
+## 檢查專案
 
 ```bash
 npm run typecheck
 npm test
 ```
 
-若 `3000` 已被使用，Next.js 會自動改用其他 port，例如 `http://localhost:3001`。
+目前包含高中抽選與特殊經歷條件測試。
 
-資料建置規則：正式資料必須保留來源網址、資料年度與驗證狀態；缺漏資料維持 `pending` 或 `missing`，不可填入估計值。
+## Supabase 設定
 
-角色姓名、家庭敘事、性格與能力標籤屬於虛構遊戲資料；高中、大學、科系與招生規則則必須使用可追溯來源，兩類資料在 schema 與介面上分開標示。
+1. 在 Supabase 建立專案。
+2. 依序執行 `database/schema/001_core.sql` 至 `005_rls_policies.sql`。
+3. 複製 `.env.example` 為 `.env.local`。
+4. 填入：
 
-目前 `/simulator` 已提供角色卡預覽流程；高中欄位在正式資料匯入前會顯示待驗證狀態，不會冒充真實學校資料。
+```env
+NEXT_PUBLIC_SUPABASE_URL=你的 Supabase URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY=你的 Anon Key
+SUPABASE_SERVICE_ROLE_KEY=你的 Service Role Key
+```
+
+5. 執行資料匯入：
+
+```bash
+npm run import:high-schools
+npm run import:admissions
+npm run import:supabase
+```
+
+`SUPABASE_SERVICE_ROLE_KEY` 只能用於本機匯入或伺服器環境，不能提交到 GitHub、瀏覽器程式碼或截圖。
+
+## 資料來源
+
+- 教育部統計處高中資料：<https://stats.moe.gov.tw/files/opendata/base2.csv>
+- 教育部統計處大專校院資料：<https://stats.moe.gov.tw/files/opendata/sdata.csv>
+- 大學考試入學分發委員會：<https://www2.uac.edu.tw/downloads.htm>
+- 校園生活事件為遊戲敘事；官方學校、科系與招生資料會保留資料年度、來源網址與驗證狀態。
+
+## 部署到 GitHub Pages
+
+本專案已設定 `.github/workflows/deploy-pages.yml`：
+
+1. 將程式推送到 `main`。
+2. GitHub Actions 執行 `npm ci`、`npm run build`。
+3. Next.js 產生 `out/` 靜態網站。
+4. GitHub Pages 自動發布新版平台。
+
+Repository：<https://github.com/chyinru-ux/university-reincarnation>
+
+平台網址：<https://chyinru-ux.github.io/university-reincarnation/>
+
+## 專案文件
+
+- [完整專案計畫](docs/PROJECT_PLAN.md)
+- [校園資料規劃](database/sources/campus-data-plan.md)
+- [資料目錄說明](data/README.md)
+
+## 重要說明
+
+角色姓名、家庭敘事、性格、能力與生活事件屬於虛構遊戲內容；高中、大學、科系與招生資料則盡量使用可追溯的公開來源。這是一個娛樂性模擬器，不代表真實錄取結果或升學建議。

@@ -31,18 +31,39 @@ function difficultyFor(rank: number): number {
   return 5;
 }
 
+const departmentFamilies = ["資訊", "電機", "機械", "土木", "化工", "商", "財經", "外語", "中文", "心理", "法律", "設計", "建築", "醫", "護理", "生物", "農", "觀光", "傳播", "社會", "教育", "數學", "物理", "地理"];
+
+function familyFor(name: string): string {
+  return departmentFamilies.find((family) => name.includes(family)) ?? name.slice(0, 4);
+}
+
+function chooseDiverseNearby<T extends { scorePercentile: number; row: OfficialAdmissionRow }>(candidates: T[], target: number): T[] {
+  const chosen: T[] = [];
+  const families = new Set<string>();
+  for (const candidate of [...candidates].sort((a, b) => Math.abs(a.scorePercentile - target) - Math.abs(b.scorePercentile - target))) {
+    const { departmentName } = splitSchoolAndDepartment(candidate.row.departmentLabel);
+    const family = familyFor(departmentName);
+    if (families.has(family)) continue;
+    families.add(family);
+    chosen.push(candidate);
+    if (chosen.length === 3) break;
+  }
+  if (chosen.length < 3) {
+    for (const candidate of candidates) {
+      if (!chosen.includes(candidate)) chosen.push(candidate);
+      if (chosen.length === 3) break;
+    }
+  }
+  return chosen;
+}
+
 export function generateAdmissionOptions(character: CharacterCard): AdmissionOption[] {
   const ordered = [...usableRows].sort((a, b) => (a.minimumScore ?? 0) - (b.minimumScore ?? 0));
-  const abilityPercentile = Math.max(5, Math.min(95, 100 - character.rankPercentile + Math.round(character.potential * 0.18)));
-  const offset = hash(character.id) % ordered.length;
+  const abilityPercentile = Math.max(5, Math.min(95, Math.round((100 - character.rankPercentile) * 0.8 + character.potential * 0.2)));
   const candidates = ordered.map((row, index) => ({ row, scorePercentile: (index / Math.max(1, ordered.length - 1)) * 100 }));
-  const nearby = candidates.filter(({ scorePercentile }) => scorePercentile <= abilityPercentile + 22 && scorePercentile >= abilityPercentile - 42);
-  const pool = nearby.length >= 4 ? nearby : candidates;
-  const selected = [
-    pool.filter(({ scorePercentile }) => scorePercentile <= abilityPercentile - 12),
-    pool.filter(({ scorePercentile }) => scorePercentile > abilityPercentile - 12 && scorePercentile <= abilityPercentile + 8),
-    pool.filter(({ scorePercentile }) => scorePercentile > abilityPercentile + 8),
-  ].map((group, groupIndex) => group[(offset + groupIndex * 13) % Math.max(1, group.length)] ?? pool[(offset + groupIndex) % pool.length]);
+  const nearby = candidates.filter(({ scorePercentile }) => scorePercentile >= abilityPercentile - 9 && scorePercentile <= abilityPercentile + 9);
+  const pool = nearby.length >= 8 ? nearby : candidates;
+  const selected = chooseDiverseNearby(pool, abilityPercentile);
 
   return selected.map(({ row, scorePercentile }, index) => {
     const { universityName, departmentName } = splitSchoolAndDepartment(row.departmentLabel);
