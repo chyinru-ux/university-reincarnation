@@ -7,3 +7,4 @@ coverage/
 *.log
 *.tsbuildinfo
 data/normalized/
+!data/normalized/uac_admissions.json

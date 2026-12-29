@@ -9,7 +9,7 @@ export type AdmissionOption = {
   fitScore: number;
   difficulty: number;
   description: string;
-  dataStatus: "preview" | "pending" | "verified";
+  dataStatus: "preview" | "pending" | "collected" | "verified";
 };
 
 export type AdmissionSelection = {

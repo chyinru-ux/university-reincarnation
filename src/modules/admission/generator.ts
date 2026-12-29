@@ -1,12 +1,63 @@
+import officialData from "../../../data/normalized/uac_admissions.json";
 import type { CharacterCard } from "@/modules/character";
 import type { AdmissionOption } from "./types";
 
+type OfficialAdmissionRow = {
+  departmentCode: string;
+  departmentLabel: string;
+  admittedCount: number | null;
+  minimumScore: number | null;
+  scoringRules: string[];
+  dataStatus: "collected";
+};
+
+const rows = officialData.rows as OfficialAdmissionRow[];
+const usableRows = rows.filter((row) => row.minimumScore !== null && row.departmentLabel.length > 3);
+
+function splitSchoolAndDepartment(label: string): { universityName: string; departmentName: string } {
+  const match = label.match(/^(.+?(?:科技大學|大學|學院))(.*)$/);
+  if (!match) return { universityName: "大學校系", departmentName: label };
+  return { universityName: match[1].trim(), departmentName: match[2].trim() || "學士班" };
+}
+
+function hash(value: string): number {
+  return [...value].reduce((total, character) => (total * 31 + character.charCodeAt(0)) >>> 0, 7);
+}
+
+function difficultyFor(rank: number): number {
+  if (rank < 25) return 2;
+  if (rank < 50) return 3;
+  if (rank < 75) return 4;
+  return 5;
+}
+
 export function generateAdmissionOptions(character: CharacterCard): AdmissionOption[] {
-  const baseline = Math.max(25, Math.min(92, 100 - character.rankPercentile + Math.round(character.potential * 0.2)));
-  return [
-    { id: "steady-preview", universityName: "候選大學 A（資料匯入後顯示）", departmentName: "適性科系 A", channel: "個人申請 · 預覽", category: "穩健", fitScore: Math.max(40, baseline - 8), difficulty: 2, description: "較穩定的選擇，保留更多時間探索大學生活。", dataStatus: "pending" },
-    { id: "match-preview", universityName: "候選大學 B（資料匯入後顯示）", departmentName: "適性科系 B", channel: "繁星推薦 · 預覽", category: "匹配", fitScore: Math.min(96, baseline + 4), difficulty: 3, description: "能力與興趣較平衡，適合穩定累積專業能力。", dataStatus: "pending" },
-    { id: "challenge-preview", universityName: "候選大學 C（資料匯入後顯示）", departmentName: "適性科系 C", channel: "分發入學 · 預覽", category: "挑戰", fitScore: Math.min(98, baseline + 12), difficulty: 5, description: "門檻較高的挑戰路線，成功後可能開啟更多資源。", dataStatus: "pending" },
-    { id: "surprise-preview", universityName: "候選大學 D（資料匯入後顯示）", departmentName: "跨域科系 D", channel: "特殊選項 · 預覽", category: "意外", fitScore: Math.max(35, baseline - 2), difficulty: 4, description: "不完全依照目前強項，可能帶來意外的成長方向。", dataStatus: "pending" },
-  ];
+  const ordered = [...usableRows].sort((a, b) => (a.minimumScore ?? 0) - (b.minimumScore ?? 0));
+  const abilityPercentile = Math.max(5, Math.min(95, 100 - character.rankPercentile + Math.round(character.potential * 0.18)));
+  const offset = hash(character.id) % ordered.length;
+  const candidates = ordered.map((row, index) => ({ row, scorePercentile: (index / Math.max(1, ordered.length - 1)) * 100 }));
+  const nearby = candidates.filter(({ scorePercentile }) => scorePercentile <= abilityPercentile + 22 && scorePercentile >= abilityPercentile - 42);
+  const pool = nearby.length >= 4 ? nearby : candidates;
+  const selected = [
+    pool.filter(({ scorePercentile }) => scorePercentile <= abilityPercentile - 12),
+    pool.filter(({ scorePercentile }) => scorePercentile > abilityPercentile - 12 && scorePercentile <= abilityPercentile + 8),
+    pool.filter(({ scorePercentile }) => scorePercentile > abilityPercentile + 8),
+  ].map((group, groupIndex) => group[(offset + groupIndex * 13) % Math.max(1, group.length)] ?? pool[(offset + groupIndex) % pool.length]);
+
+  return selected.map(({ row, scorePercentile }, index) => {
+    const { universityName, departmentName } = splitSchoolAndDepartment(row.departmentLabel);
+    const category = index === 0 ? "穩健" : index === 1 ? "匹配" : "挑戰";
+    const fitScore = Math.max(45, Math.min(98, Math.round(100 - Math.abs(abilityPercentile - scorePercentile) * 1.25)));
+    return {
+      id: `uac-${row.departmentCode}`,
+      universityName,
+      departmentName,
+      channel: "分發入學 · 115學年度",
+      category,
+      fitScore,
+      difficulty: difficultyFor(scorePercentile),
+      description: `官方資料：最低錄取分數 ${row.minimumScore}，錄取 ${row.admittedCount ?? "未揭露"} 人；採計 ${row.scoringRules.join("、") || "依簡章"}。`,
+      dataStatus: row.dataStatus,
+    };
+  });
 }
