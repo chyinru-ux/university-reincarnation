@@ -11,6 +11,7 @@
     "validate:data": "tsx scripts/validate-data/index.ts",
     "import:departments": "tsx scripts/import-departments/index.ts",
     "import:facilities": "tsx scripts/import-facilities/index.ts",
+    "import:high-schools": "tsx scripts/import-high-schools/index.ts",
     "test": "vitest run"
   },
   "dependencies": {

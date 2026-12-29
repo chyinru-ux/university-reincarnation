@@ -35,6 +35,7 @@ University Reincarnation Simulator：以台灣高中、大學、科系與招生�
 ```bash
 npm run import:departments
 npm run import:facilities
+npm run import:high-schools
 ```
 
 高中統計、招生分發資料與各校校園資料會分開匯入，所有資料保留來源網址、資料年度與驗證狀態。
