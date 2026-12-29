@@ -41,11 +41,13 @@ npm run import:admissions
 
 ### Supabase 連線與匯入
 
-1. 在 Supabase 建立專案，依序執行 `database/schema/001_core.sql` 至 `004_import_constraints.sql`。
+1. 在 Supabase 建立專案，依序執行 `database/schema/001_core.sql` 至 `005_rls_policies.sql`。
 2. 複製 `.env.example` 為 `.env.local`，填入 `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`，伺服器匯入另外填入 `SUPABASE_SERVICE_ROLE_KEY`。
 3. 執行 `npm run import:supabase`，將目前的官方 115 學年度分發資料寫入 `universities`、`departments` 與 `admission_records`。
 
 `SUPABASE_SERVICE_ROLE_KEY` 只能用於本機匯入或伺服器環境，不能放進瀏覽器程式碼、Git 或截圖。
+
+`005_rls_policies.sql` 會啟用 Row Level Security。瀏覽器只能讀取已標記為 `collected`、`verified` 或 `published` 的公開資料，所有寫入都必須經由 Service Role 匯入腳本完成。
 
 高中統計、招生分發資料與各校校園資料會分開匯入，所有資料保留來源網址、資料年度與驗證狀態。
 
