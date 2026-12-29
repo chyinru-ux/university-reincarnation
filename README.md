@@ -9,6 +9,7 @@ University Reincarnation Simulator：以台灣高中、大學、科系與招生�
 - Supabase schema contract：`database/schema`
 - 資料驗證腳本：`scripts/validate-data`
 - MVP 原型頁面：`/simulator`
+- 高中加權抽選模組：`src/modules/high-school`
 
 ## 本機開發
 
