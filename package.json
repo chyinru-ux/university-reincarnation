@@ -9,6 +9,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "validate:data": "tsx scripts/validate-data/index.ts",
+    "import:departments": "tsx scripts/import-departments/index.ts",
     "test": "vitest run"
   },
   "dependencies": {

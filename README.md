@@ -23,6 +23,21 @@ University Reincarnation Simulator：以台灣高中、大學、科系與招生�
 - 角色卡與升學選擇：規劃於 Phase 1～2 實作
 - 特殊經歷系統：規劃於 Phase 4 實作
 
+## 資料庫與資料來源
+
+- 官方原始資料：`data/raw/`
+- 匯入後資料：`data/normalized/`（由腳本產生，不手動修改）
+- 資料表 schema：`database/schema/`
+- 校園生活資料來源規劃：[`database/sources/campus-data-plan.md`](database/sources/campus-data-plan.md)
+
+目前已下載教育部統計處「大專校院各校科系別概況」CSV，並提供只保留大學部 `B 學士` 資料的匯入腳本：
+
+```bash
+npm run import:departments
+```
+
+高中統計、招生分發資料與各校校園資料會分開匯入，所有資料保留來源網址、資料年度與驗證狀態。
+
 ## 本機開發
 
 ```bash
